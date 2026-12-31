@@ -6,7 +6,7 @@ from src import pipeline
 from src.evaluate import recall_at_k
 from src.indexer import build_index, load_index
 from src.models import RagDataset, StudentSearchResults
-from src.generator import Generator
+
 
 MAX_CHUNK_SIZE = 2000
 RAW_DIR = "data/raw"
@@ -106,7 +106,7 @@ class RagCLI:
             sources = pipeline.search(refs, bm25, text, top_k)
             if not sources:
                 raise ValueError("no source found for this query")
-            print(pipeline.answer(Generator(), text, sources))
+            print(pipeline.cached_answer(text, sources, index_dir))
             print("\nSources:")
             for source in sources:
                 print(f"- {source.file_path} "

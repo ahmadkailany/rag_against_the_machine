@@ -7,6 +7,7 @@ from pydantic import BaseModel, ValidationError
 from tqdm import tqdm
 
 from src.bm25 import BM25
+from src.cache import load_cache, make_key, save_cache
 from src.generator import Generator
 from src.indexer import load_index, read_text
 from src.models import (MinimalAnswer, MinimalSearchResults, MinimalSource,
@@ -119,6 +120,18 @@ def answer(generator: Generator, question: str,
     """Answer a question with the text of its sources."""
     texts = [read_source(source) for source in sources[:MAX_SOURCES]]
     return generator.answer(question, texts)
+
+
+def cached_answer(question: str, sources: list[MinimalSource],
+                  directory: str) -> str:
+    """Answer a question, or reuse the answer we saved before."""
+    texts = [read_source(source) for source in sources[:MAX_SOURCES]]
+    key = make_key(question, texts)
+    cache = load_cache(directory)
+    if key not in cache:
+        cache[key] = Generator().answer(question, texts)
+        save_cache(directory, cache)
+    return cache[key]
 
 
 def answer_dataset(results_path: str, save_directory: str) -> Path:

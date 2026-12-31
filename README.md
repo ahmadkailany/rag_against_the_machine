@@ -89,6 +89,7 @@ question  -> pipeline.py (score, folder weight, remove duplicates)
 | `src/bm25.py` | Scores the chunks against a question |
 | `src/pipeline.py` | Search and answer, for one question or a dataset |
 | `src/generator.py` | Builds the prompt and runs the language model |
+| `src/cache.py` | Saves the answers and reuses them for the same question |
 | `src/evaluate.py` | Computes recall@k |
 
 ## Chunking strategy
@@ -200,3 +201,14 @@ It also helped me with these parts of the project:
 * **Math** (`src/bm25.py`): it helped me find the formula that measures how
   rare a word is (idf), and understand how to calculate it.
 * **Organization**: the general structure of the project and its files.
+
+## Bonus: answer cache
+
+The `answer` command saves every answer in `data/processed/cache.json`. The key
+is a hash of the model name, the system prompt, the question and the text of
+the sources. If one of them changes, the old answer is not used.
+
+| Same question | Time |
+|---|---|
+| First run | 14.8 s |
+| Second run | 0.5 s |
