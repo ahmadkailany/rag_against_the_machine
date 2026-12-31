@@ -125,3 +125,13 @@ class RagCLI:
                                            save_directory)
             print(f"Saved student_search_results_and_answer to {path}")
         run_safely(command)
+
+    def serve(self, port: int = 8000, index_dir: str = INDEX_DIR) -> None:
+        """Start the local HTTP API."""
+        def command() -> None:
+            import uvicorn
+
+            from src.api import create_app
+
+            uvicorn.run(create_app(index_dir), host="127.0.0.1", port=port)
+        run_safely(command)

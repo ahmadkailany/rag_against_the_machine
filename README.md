@@ -90,6 +90,8 @@ question  -> pipeline.py (score, folder weight, remove duplicates)
 | `src/pipeline.py` | Search and answer, for one question or a dataset |
 | `src/generator.py` | Builds the prompt and runs the language model |
 | `src/cache.py` | Saves the answers and reuses them for the same question |
+| `src/api.py` | Local HTTP API: search and answer from a browser |
+| `src/page.html` | Small web page that uses the API |
 | `src/evaluate.py` | Computes recall@k |
 
 ## Chunking strategy
@@ -212,3 +214,40 @@ the sources. If one of them changes, the old answer is not used.
 |---|---|
 | First run | 14.8 s |
 | Second run | 0.5 s |
+
+## Bonus: local HTTP API
+
+The project can also be used from a browser or from another program, without
+the command line.
+
+Build the index first, then start the server:
+
+```bash
+uv run python -m src index
+uv run python -m src serve
+```
+
+The server runs on `http://127.0.0.1:8000`, only on this computer. Use
+`--port 8001` to choose another port, and press `Ctrl + C` to stop it.
+
+| Address | Result |
+|---|---|
+| `/` | A small web page to ask questions |
+| `/search?q=What is LoRA&k=3` | The best sources, as JSON |
+| `/answer?q=What is LoRA` | The answer and its sources, as JSON |
+| `/docs` | A page to try the API (needs internet) |
+
+`q` is the question. `k` is the number of sources (default: 10 for `/search`,
+5 for `/answer`).
+
+| Status code | Meaning |
+|---|---|
+| `200` | The request worked |
+| `404` | `/answer` found no source for the question, or the address is wrong |
+| `422` | Bad input: `q` is missing or empty, or `k` is not a number above 0 |
+
+If `/search` finds nothing, it returns `200` with an empty list. The code `200`
+does not mean that the answer is correct, only that the model wrote one.
+
+The API uses the same search and answer functions as the command line. It loads
+the index once, when it starts, so a search takes about 0.05 s.

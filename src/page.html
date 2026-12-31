@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG against the machine</title>
+  <style>
+    body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; font-size: 16px; }
+    button { margin: 10px 6px 10px 0; padding: 10px 18px; font-size: 16px; }
+    #answer { white-space: pre-wrap; line-height: 1.5; }
+    li { margin: 6px 0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>RAG against the machine</h1>
+  <label for="q">Ask a question about vLLM</label>
+  <input id="q" value="How to configure OpenAI server?">
+  <button onclick="ask('search')">Search</button>
+  <button onclick="ask('answer')">Answer</button>
+  <p id="answer" role="status"></p>
+  <ol id="sources"></ol>
+
+  <script>
+    async function ask(action) {
+      const question = document.getElementById("q").value;
+      const answer = document.getElementById("answer");
+      const list = document.getElementById("sources");
+      answer.textContent = "Please wait...";
+      list.replaceChildren();
+      try {
+        const reply = await fetch(`/${action}?q=${encodeURIComponent(question)}`);
+        const data = await reply.json();
+        if (!reply.ok) {
+          answer.textContent = reply.status === 404 ? data.detail : "Please write a question.";
+          return;
+        }
+        answer.textContent = action === "answer" ? data.answer : "";
+        for (const s of action === "answer" ? data.sources : data) {
+          const item = document.createElement("li");
+          item.textContent = `${s.file_path} [${s.first_character_index}:${s.last_character_index}]`;
+          list.append(item);
+        }
+        if (!list.children.length) answer.textContent = "No source found.";
+      } catch {
+        answer.textContent = "The server does not answer.";
+      }
+    }
+  </script>
+</body>
+</html>
